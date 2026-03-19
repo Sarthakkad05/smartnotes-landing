@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Notes — A second brain, for you, forever.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0d0d0d;
+  --bg2: #161616;
+  --bg3: #1c1c1c;
+  --surface: #242424;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --purple: #7c5cbf;
+  --purple-link: #a78bfa;
+  --text: #ffffff;
+  --text2: #b3b3b3;
+  --text3: #555;
+  --font: 'Inter', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+html { scroll-behavior: smooth; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+
+/* NAV */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 40px; height: 60px;
+  background: rgba(13,13,13,0.92); backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-logo { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; color: var(--text); text-decoration: none; }
+.nav-gem { width: 28px; height: 28px; background: linear-gradient(135deg,#7c5cbf,#a78bfa); border-radius: 7px; display:flex; align-items:center; justify-content:center; font-size:14px; }
+.nav-links { display: flex; align-items: center; gap: 28px; }
+.nav-links a { color: var(--text2); text-decoration: none; font-size: 14px; font-weight: 500; transition: color .15s; }
+.nav-links a:hover { color: var(--text); }
+.nav-dl { background: #fff !important; color: #000 !important; padding: 7px 18px; border-radius: 7px; font-weight: 600 !important; }
+.nav-dl:hover { background: #e0e0e0 !important; }
+
+/* HERO */
+.hero { min-height: 100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:120px 24px 80px; position:relative; overflow:hidden; }
+.hero-grid { position:absolute; inset:0; pointer-events:none; background-image: linear-gradient(rgba(255,255,255,0.03) 1px,transparent 1px), linear-gradient(90deg,rgba(255,255,255,0.03) 1px,transparent 1px); background-size:50px 50px; mask-image:radial-gradient(ellipse at center,black 20%,transparent 75%); }
+.hero-glow { position:absolute; top:-10%; left:50%; transform:translateX(-50%); width:800px; height:500px; background:radial-gradient(ellipse,rgba(124,92,191,0.14) 0%,transparent 70%); pointer-events:none; }
+.hero-content { position:relative; z-index:1; max-width:760px; }
+.hero h1 { font-size:clamp(48px,7.5vw,96px); font-weight:800; line-height:1.03; letter-spacing:-0.04em; margin-bottom:24px; animation:fadeUp .5s ease both; }
+.hero h1 em { font-style:normal; background:linear-gradient(135deg,#a78bfa,#7c5cbf); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.hero-sub { font-size:18px; line-height:1.65; color:var(--text2); max-width:520px; margin:0 auto 44px; animation:fadeUp .5s .1s ease both; }
+.hero-btns { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; animation:fadeUp .5s .2s ease both; }
+.btn-white { background:#fff; color:#000; text-decoration:none; padding:13px 28px; border-radius:8px; font-size:15px; font-weight:600; transition:background .15s,transform .15s; }
+.btn-white:hover { background:#e8e8e8; transform:translateY(-1px); }
+.btn-ghost { background:transparent; color:var(--text2); text-decoration:none; padding:13px 28px; border-radius:8px; font-size:15px; font-weight:500; border:1px solid var(--border2); transition:background .15s,color .15s,transform .15s; }
+.btn-ghost:hover { background:var(--surface); color:var(--text); transform:translateY(-1px); }
+.hero-note { margin-top:20px; font-size:13px; color:var(--text3); animation:fadeUp .5s .3s ease both; }
+
+/* APP SHOWCASE */
+.app-showcase { padding:0 0 120px; }
+.app-showcase-inner { max-width:1200px; margin:0 auto; padding:0 40px; position:relative; }
+.desktop-window { border-radius:12px; overflow:hidden; border:1px solid rgba(255,255,255,0.1); box-shadow:0 32px 100px rgba(0,0,0,0.7), 0 0 0 1px rgba(124,92,191,0.1); background:#1e1e1e; }
+.win-titlebar { height:38px; background:#2a2a2a; display:flex; align-items:center; padding:0 14px; gap:8px; border-bottom:1px solid rgba(255,255,255,0.06); }
+.win-dot { width:12px; height:12px; border-radius:50%; }
+.win-dot.r { background:#ff5f57; } .win-dot.y { background:#febc2e; } .win-dot.g { background:#28c840; }
+.win-toolbar { display:flex; gap:16px; margin-left:10px; }
+.win-toolbar span { font-size:13px; color:#555; }
+.win-body { display:grid; grid-template-columns:230px 1fr 380px; }
+
+/* Tab row */
+.win-tabs { display:flex; align-items:stretch; background:#252525; border-bottom:1px solid rgba(255,255,255,0.06); grid-column:2/4; height:38px; }
+.tab { display:flex; align-items:center; gap:6px; padding:0 14px; font-size:13px; color:#777; border-right:1px solid rgba(255,255,255,0.06); cursor:pointer; white-space:nowrap; }
+.tab.active { background:#1e1e1e; color:#fff; }
+.tab .tx { color:#555; font-size:11px; }
+.tab .ticon { color:#7c5cbf; font-size:11px; }
+.tab-plus { padding:0 14px; color:#555; display:flex; align-items:center; font-size:18px; }
+
+/* Sidebar */
+.win-sidebar { background:#1a1a1a; border-right:1px solid rgba(255,255,255,0.06); display:flex; flex-direction:column; grid-row:2; }
+.sb-icons { display:flex; align-items:center; gap:14px; padding:10px 14px; border-bottom:1px solid rgba(255,255,255,0.05); }
+.sb-icons span { font-size:14px; color:#555; }
+.ft { padding:6px 0; flex:1; overflow:hidden; }
+.fi { display:flex; align-items:center; gap:6px; padding:4px 14px; font-size:13px; color:#888; cursor:pointer; }
+.fi:hover { color:#bbb; }
+.fi.act { background:#3a3a3a; color:#fff; border-radius:4px; margin:0 6px; padding:4px 8px; }
+.fi.ind { padding-left:28px; }
+.fi .ar { font-size:9px; color:#555; }
+.sb-bot { border-top:1px solid rgba(255,255,255,0.05); padding:8px 14px; display:flex; justify-content:space-between; font-size:12px; color:#555; }
+
+/* Editor */
+.win-editor { background:#1e1e1e; padding:28px 36px; overflow:hidden; grid-row:2; display:flex; flex-direction:column; }
+.ed-from { font-size:13px; color:#666; margin-bottom:14px; }
+.ed-from a { color:#7c5cbf; text-decoration:none; }
+.ed-h1 { font-size:26px; font-weight:700; color:#fff; margin-bottom:14px; line-height:1.25; }
+.ed-p { font-size:14px; color:#ccc; line-height:1.7; margin-bottom:16px; }
+.ed-ul { list-style:none; margin-bottom:18px; }
+.ed-ul li { font-size:14px; color:#ccc; line-height:1.7; padding-left:16px; position:relative; margin-bottom:6px; }
+.ed-ul li::before { content:'•'; position:absolute; left:0; }
+.ed-ul li strong { color:#fff; }
+.ed-h2 { font-size:20px; font-weight:700; color:#fff; margin-bottom:10px; }
+.ed-bq { border-left:3px solid #7c5cbf; padding:2px 0 2px 16px; }
+.ed-bq p { font-size:14px; color:#ccc; line-height:1.7; }
+.ed-status { margin-top:auto; padding-top:10px; display:flex; justify-content:flex-end; gap:16px; font-size:12px; color:#555; }
+.ed-status a { color:#555; text-decoration:none; }
+
+/* Graph pane */
+.win-graph { background:#1e1e1e; border-left:1px solid rgba(255,255,255,0.06); position:relative; overflow:hidden; grid-row:2; }
+.win-graph svg { width:100%; height:100%; }
+
+/* Mobile overlay */
+.mob { position:absolute; right:-16px; bottom:-44px; width:238px; background:#1a1a1a; border-radius:30px; border:6px solid #2d2d2d; box-shadow:0 24px 60px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.06); overflow:hidden; z-index:10; }
+.mob-status { background:#1a1a1a; padding:8px 14px 4px; display:flex; justify-content:space-between; font-size:11px; color:#888; font-weight:600; }
+.mob-bar { background:#222; padding:7px 12px; display:flex; justify-content:space-between; font-size:13px; color:#666; border-bottom:1px solid rgba(255,255,255,0.06); }
+.mob-body { padding:14px; }
+.mob-title { font-size:18px; font-weight:700; color:#fff; margin-bottom:8px; line-height:1.2; }
+.mob-tags { display:flex; gap:6px; margin-bottom:12px; }
+.mob-tag { background:#7c5cbf; color:#fff; font-size:10px; padding:2px 8px; border-radius:20px; font-weight:500; }
+.mob-sec { font-size:12px; font-weight:700; color:#fff; margin-bottom:8px; }
+.mob-row { display:flex; align-items:center; gap:8px; padding:5px 0; font-size:12px; color:#888; border-bottom:1px solid rgba(255,255,255,0.04); }
+.mob-row:last-child { border-bottom:none; }
+.mob-cb { width:14px; height:14px; border-radius:3px; border:1.5px solid #555; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+.mob-cb.chk { background:#7c5cbf; border-color:#7c5cbf; }
+.mob-cb.chk::after { content:'✓'; font-size:9px; color:#fff; }
+.mob-row a { color:#7c5cbf; text-decoration:none; }
+.mob-nav { background:#222; padding:10px 12px; display:flex; justify-content:space-between; font-size:13px; color:#666; border-top:1px solid rgba(255,255,255,0.06); }
+.app-glow { position:absolute; bottom:10px; left:50%; transform:translateX(-50%); width:70%; height:100px; background:radial-gradient(ellipse,rgba(124,92,191,0.2) 0%,transparent 70%); filter:blur(30px); pointer-events:none; }
+
+/* SECTION 2 — THOUGHTS */
+.thoughts-wrap { max-width:1100px; margin:0 auto; padding:80px 40px; display:grid; grid-template-columns:1fr 1fr; gap:80px; align-items:center; }
+.tb { padding:28px 0; border-top:1px solid rgba(255,255,255,0.1); }
+.tb:first-child { border-top:none; padding-top:0; }
+.tb h3 { font-size:18px; font-weight:700; color:#fff; margin-bottom:8px; }
+.tb p { font-size:15px; color:var(--text2); line-height:1.65; }
+.icon-wrap { display:flex; flex-direction:column; align-items:center; gap:20px; }
+.big-icon { width:240px; height:240px; border-radius:52px; background:#222; display:flex; align-items:center; justify-content:center; box-shadow:0 20px 60px rgba(0,0,0,0.5); }
+.icon-name { font-size:32px; font-weight:800; color:#fff; }
+.icon-tag { font-size:16px; font-weight:700; color:#fff; }
+.icon-dl { font-size:16px; font-weight:700; color:var(--purple-link); text-decoration:none; }
+.icon-dl:hover { text-decoration:underline; }
+
+/* SECTION 3 — SPARK */
+.spark-wrap { max-width:1100px; margin:0 auto; padding:80px 40px; }
+.spark-hdr { margin-bottom:48px; }
+.spark-hdr h2 { font-size:clamp(36px,5vw,64px); font-weight:800; letter-spacing:-0.03em; margin-bottom:14px; }
+.spark-hdr p { font-size:16px; color:var(--text2); line-height:1.7; max-width:500px; }
+.spark-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.sc { background:#191919; border:1px solid rgba(255,255,255,0.08); border-radius:12px; overflow:hidden; }
+.sc-top { padding:26px 26px 18px; }
+.sc-top h3 { font-size:18px; font-weight:700; color:#fff; margin-bottom:8px; }
+.sc-top p { font-size:14px; color:var(--text2); line-height:1.65; }
+.sc-top p a { color:var(--purple-link); text-decoration:none; }
+.sc-vis { padding:0 18px 18px; }
+
+/* Links card */
+.links-box { background:#242424; border-radius:8px; padding:14px; font-size:13px; }
+.links-box p { color:#ccc; line-height:1.6; margin-bottom:10px; }
+.links-box a { color:#7c5cbf; text-decoration:none; }
+.wl { color:#7c5cbf; font-family:var(--mono); font-size:12px; }
+.ac-box { background:#2e2e2e; border:1px solid rgba(255,255,255,0.1); border-radius:6px; overflow:hidden; margin-top:4px; }
+.ac { padding:6px 12px; font-size:12px; color:#ccc; border-bottom:1px solid rgba(255,255,255,0.05); }
+.ac:last-child { border-bottom:none; }
+.ac:first-child { background:#3a3a3a; }
+.ac strong { color:#fff; }
+.ac .ap { font-size:10px; color:#666; }
+
+/* Graph card */
+.graph-box { height:200px; background:#242424; border-radius:8px; position:relative; overflow:hidden; }
+.graph-box svg { width:100%; height:100%; }
+
+/* Canvas card */
+.canvas-box { background:#1a1a1a; border-radius:8px; height:220px; position:relative; overflow:hidden; }
+.cc { position:absolute; background:#2a3a2a; border-radius:6px; font-size:10px; color:#ccc; padding:8px 10px; border:1px solid rgba(255,255,255,0.1); }
+.cc h4 { font-size:11px; font-weight:700; color:#7df; margin-bottom:3px; }
+.cc ul { padding-left:12px; color:#aaa; font-size:10px; line-height:1.5; }
+.ctag { position:absolute; background:#4ade80; color:#000; font-size:10px; font-weight:600; padding:2px 8px; border-radius:20px; }
+.ccon { position:absolute; background:#f5c842; color:#000; font-size:10px; font-weight:600; padding:2px 10px; border-radius:20px; }
+.cimg { position:absolute; background:#333; border-radius:6px; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:22px; }
+
+/* Plugins card */
+.plugins-box { background:#242424; border-radius:8px; overflow:hidden; }
+.plugins-hdr { padding:12px 16px; font-size:14px; font-weight:600; color:#fff; border-bottom:1px solid rgba(255,255,255,0.07); }
+.pr { display:flex; align-items:center; justify-content:space-between; padding:10px 16px; border-bottom:1px solid rgba(255,255,255,0.05); }
+.pr:last-child { border-bottom:none; }
+.pn { font-size:13px; color:#fff; }
+.pn .pa { font-size:11px; color:#666; font-weight:400; }
+.pd { font-size:11px; color:#666; margin-top:2px; }
+.tog { width:36px; height:20px; border-radius:20px; background:#444; flex-shrink:0; position:relative; cursor:pointer; }
+.tog.on { background:#7c5cbf; }
+.tog::after { content:''; position:absolute; top:3px; left:3px; width:14px; height:14px; border-radius:50%; background:#fff; transition:left .15s; }
+.tog.on::after { left:19px; }
+
+/* SECTION 4 — LOCAL FIRST */
+.local-wrap { max-width:1100px; margin:0 auto; padding:80px 40px; display:grid; grid-template-columns:1fr 1fr; gap:80px; align-items:center; }
+.local-h2 { font-size:clamp(32px,4.5vw,58px); font-weight:800; letter-spacing:-0.03em; margin-bottom:18px; line-height:1.05; }
+.local-sub { font-size:16px; color:var(--text2); line-height:1.7; margin-bottom:32px; }
+.local-sub a { color:var(--purple-link); text-decoration:none; }
+.local-sub a:hover { text-decoration:underline; }
+.sf-list { list-style:none; }
+.sf { display:flex; gap:14px; align-items:flex-start; padding:16px 0; border-top:1px solid rgba(255,255,255,0.08); }
+.sf:last-child { border-bottom:1px solid rgba(255,255,255,0.08); }
+.sf-ico { width:26px; height:26px; flex-shrink:0; color:#7c5cbf; font-size:16px; display:flex; align-items:center; justify-content:center; margin-top:2px; }
+.sf strong { font-size:14px; color:#fff; font-weight:600; }
+.sf p { font-size:14px; color:var(--text2); line-height:1.6; margin-top:2px; }
+.sf.hi { background:rgba(124,92,191,0.08); border-radius:8px; margin:0 -12px; padding:16px 12px; }
+.vault-card { background:linear-gradient(160deg,#7c5cbf 0%,#5a3d9a 100%); border-radius:16px; padding:4px; box-shadow:0 20px 60px rgba(124,92,191,0.3); }
+.vc-inner { background:#fff; border-radius:13px; overflow:hidden; }
+.vc-title { padding:16px 18px 12px; font-size:16px; font-weight:700; color:#111; border-bottom:1px solid #eee; }
+.vc-invite { margin:12px 16px; border:1px solid #ddd; border-radius:8px; padding:10px 14px; font-size:13px; color:#aaa; }
+.vm { display:flex; align-items:center; justify-content:space-between; padding:10px 18px; border-bottom:1px solid #f0f0f0; }
+.vm:last-of-type { border-bottom:none; }
+.vm-l { display:flex; align-items:center; gap:10px; }
+.vm-av { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:#fff; flex-shrink:0; }
+.vm-name { font-size:14px; color:#222; font-weight:500; }
+.vm-role { font-size:13px; color:#aaa; }
+
+/* SECTION 5 — PUBLISH */
+.pub-wrap { max-width:1100px; margin:0 auto; padding:80px 40px; }
+.pub-hdr { margin-bottom:44px; }
+.pub-hdr h2 { font-size:clamp(36px,5vw,64px); font-weight:800; letter-spacing:-0.03em; margin-bottom:14px; }
+.pub-hdr p { font-size:16px; color:var(--text2); line-height:1.7; max-width:420px; }
+.pub-hdr p a { color:var(--purple-link); text-decoration:none; }
+.pub-cols { display:grid; grid-template-columns:repeat(3,1fr); gap:36px; margin-bottom:48px; }
+.pcol-ico { font-size:20px; margin-bottom:10px; color:#7c5cbf; }
+.pcol h3 { font-size:15px; font-weight:700; color:#fff; margin-bottom:6px; }
+.pcol p { font-size:14px; color:var(--text2); line-height:1.65; }
+.pub-mockup { background:#f8f8f6; border-radius:12px; overflow:hidden; border:1px solid rgba(255,255,255,0.1); box-shadow:0 20px 60px rgba(0,0,0,0.5); display:grid; grid-template-columns:220px 1fr 220px; height:400px; }
+.pm-sidebar { background:#f2f2ef; border-right:1px solid #e0e0dc; padding:14px; overflow:hidden; }
+.pm-logo { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:700; color:#333; margin-bottom:14px; }
+.pm-gem { width:18px; height:18px; background:#7c5cbf; border-radius:4px; font-size:10px; display:flex; align-items:center; justify-content:center; color:#fff; }
+.pm-search { background:#fff; border:1px solid #ddd; border-radius:5px; padding:5px 9px; font-size:11px; color:#aaa; margin-bottom:12px; display:flex; align-items:center; gap:5px; }
+.pni { font-size:12px; color:#555; padding:3px 6px; cursor:pointer; display:flex; align-items:center; gap:5px; border-radius:3px; }
+.pni:hover { background:#e8e8e4; }
+.pni.act { background:#e0ddf5; color:#7c5cbf; font-weight:600; }
+.pni.ind { padding-left:18px; }
+.pm-main { background:#fff; padding:24px 28px; overflow:hidden; }
+.pm-main h2 { font-size:19px; font-weight:700; color:#111; margin-bottom:10px; }
+.pm-main p { font-size:13px; color:#555; line-height:1.65; margin-bottom:12px; }
+.pm-main h3 { font-size:15px; font-weight:700; color:#111; margin-bottom:8px; }
+.pm-steps { list-style:none; margin-bottom:12px; counter-reset:s; }
+.pm-steps li { font-size:13px; color:#444; padding:3px 0 3px 18px; position:relative; counter-increment:s; }
+.pm-steps li::before { content:counter(s)'.'; position:absolute; left:0; color:#888; }
+.pm-steps li a { color:#7c5cbf; text-decoration:none; }
+.pm-steps li strong { font-weight:600; }
+.pm-right { background:#f8f8f6; border-left:1px solid #e0e0dc; padding:14px; overflow:hidden; }
+.pm-rt { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#aaa; margin-bottom:8px; }
+.pm-graph { height:96px; background:#f2f2ef; border-radius:5px; margin-bottom:12px; }
+.pm-graph svg { width:100%; height:100%; }
+.ptoc { font-size:12px; color:#555; padding:3px 0; cursor:pointer; }
+.ptoc:hover { color:#7c5cbf; }
+.pm-pow { font-size:11px; color:#aaa; margin-top:10px; text-align:center; }
+
+/* FINAL CTA */
+.final-cta { padding:100px 40px; text-align:center; position:relative; overflow:hidden; }
+.final-cta::before { content:''; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:600px; height:300px; background:radial-gradient(ellipse,rgba(124,92,191,0.16) 0%,transparent 70%); pointer-events:none; }
+.final-cta h2 { font-size:clamp(40px,5vw,72px); font-weight:800; letter-spacing:-0.03em; margin-bottom:18px; }
+.final-cta p { font-size:18px; color:var(--text2); margin-bottom:40px; }
+.fc-btns { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+.platforms { font-size:13px; color:var(--text3); margin-top:18px; }
+
+/* FOOTER */
+footer { border-top:1px solid var(--border); padding:36px 40px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:20px; }
+.fl { display:flex; gap:26px; flex-wrap:wrap; }
+.fl a { font-size:13px; color:var(--text3); text-decoration:none; }
+.fl a:hover { color:var(--text); }
+.fc { font-size:13px; color:var(--text3); }
+
+/* ── SMART EDITOR CARD ── */
+.editor-box { background:#141416; border-radius:10px; border:1px solid rgba(255,255,255,0.09); overflow:hidden; font-size:12px; }
+.eb-tabs { display:flex; background:#0e0e10; border-bottom:1px solid rgba(255,255,255,0.07); }
+.eb-tab { padding:8px 14px; font-size:11px; color:#666; border-right:1px solid rgba(255,255,255,0.06); cursor:pointer; white-space:nowrap; }
+.eb-tab.active { color:#ddd; background:#141416; border-bottom:2px solid #7c5cbf; margin-bottom:-1px; }
+.eb-body { padding:16px 18px; }
+.eb-from { font-size:11px; color:#666; margin-bottom:8px; }
+.eb-from a { color:#7c5cbf; text-decoration:none; }
+.eb-h1 { font-size:15px; font-weight:700; color:#f0f0f0; line-height:1.35; margin-bottom:8px; }
+.eb-p { font-size:11.5px; color:#888; line-height:1.65; margin-bottom:10px; }
+.eb-bullet { font-size:11.5px; color:#888; line-height:1.65; padding-left:14px; position:relative; margin-bottom:5px; }
+.eb-bullet::before { content:'•'; position:absolute; left:3px; color:#7c5cbf; }
+.eb-bold { color:#ccc; font-weight:600; }
+.eb-quote { border-left:3px solid #7c5cbf; background:rgba(124,92,191,0.08); border-radius:0 6px 6px 0; padding:8px 12px; margin:12px 0 8px; }
+.eb-quote-text { font-size:11px; color:#888; line-height:1.6; font-style:italic; }
+.eb-footer { display:flex; justify-content:flex-end; gap:14px; font-size:10px; color:#444; padding-top:8px; border-top:1px solid rgba(255,255,255,0.05); margin-top:6px; }
+
+/* ── AI FEATURES CARD ── */
+.ai-box { background:#0e0e12; border-radius:10px; border:1px solid rgba(124,92,191,0.2); padding:16px; }
+.ai-header { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+.ai-dot { width:8px; height:8px; border-radius:50%; background:#4ade80; box-shadow:0 0 8px #4ade80; flex-shrink:0; animation:pulse 2s ease infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+.ai-label { font-size:12px; font-weight:600; color:#a78bfa; }
+.ai-query { background:rgba(124,92,191,0.12); border:1px solid rgba(124,92,191,0.25); border-radius:8px; padding:9px 12px; font-size:11.5px; color:#c4b5fd; font-style:italic; margin-bottom:10px; line-height:1.5; }
+.ai-divider { height:1px; background:rgba(255,255,255,0.06); margin:10px 0; }
+.ai-resp-label { font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#7c5cbf; margin-bottom:7px; }
+.ai-resp-text { font-size:11.5px; color:#aaa; line-height:1.7; margin-bottom:12px; }
+.ai-link { color:#a78bfa; font-weight:600; }
+.ai-chips-row { display:flex; gap:7px; margin-bottom:7px; flex-wrap:wrap; }
+.ai-chip { background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:6px; padding:5px 10px; font-size:11px; color:#888; cursor:pointer; transition:background .15s,color .15s; }
+.ai-chip:hover { background:rgba(124,92,191,0.15); color:#c4b5fd; border-color:rgba(124,92,191,0.3); }
+.ai-powered { font-size:10px; color:#444; margin-top:10px; text-align:center; border-top:1px solid rgba(255,255,255,0.04); padding-top:8px; }
+
+/* ── LOCAL-FIRST COLLAB CARD ── */
+.collab-box { background:#141416; border-radius:10px; border:1px solid rgba(255,255,255,0.09); overflow:hidden; font-size:12px; }
+/* top bar: tabs row with user avatars on right */
+.collab-tabrow { display:flex; align-items:center; justify-content:space-between; background:#0e0e10; border-bottom:1px solid rgba(255,255,255,0.07); padding:0 12px 0 0; }
+.collab-tab { padding:8px 14px; font-size:11px; color:#ddd; background:#141416; border-bottom:2px solid #7c5cbf; white-space:nowrap; }
+.collab-avatars { display:flex; align-items:center; gap:4px; }
+.ca { width:20px; height:20px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:700; color:#fff; border:1.5px solid #141416; flex-shrink:0; }
+.ca-a { background:#7c5cbf; }
+.ca-b { background:#e67e22; }
+.ca-c { background:#27ae60; }
+.ca-live { font-size:10px; color:#4ade80; font-weight:500; margin-left:4px; white-space:nowrap; }
+/* editor body same style as eb-body */
+.collab-body { padding:14px 18px; }
+.collab-from { font-size:11px; color:#666; margin-bottom:7px; }
+.collab-from a { color:#7c5cbf; text-decoration:none; }
+.collab-h1 { font-size:15px; font-weight:700; color:#f0f0f0; line-height:1.3; margin-bottom:8px; }
+.collab-p { font-size:11.5px; color:#888; line-height:1.65; margin-bottom:9px; }
+/* inline cursor: a blinking caret inside text */
+.icursor { display:inline-block; width:2px; height:13px; border-radius:1px; vertical-align:text-bottom; margin:0 1px; animation:blink 1.1s step-end infinite; }
+.icursor.ic-a { background:#a78bfa; box-shadow:0 0 5px rgba(167,139,250,0.8); }
+.icursor.ic-b { background:#fb923c; box-shadow:0 0 5px rgba(251,146,60,0.8); animation-delay:.4s; }
+.icursor.ic-c { background:#4ade80; box-shadow:0 0 5px rgba(74,222,128,0.8); animation-delay:.8s; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+/* cursor label tooltip above caret */
+.cursor-wrap { position:relative; display:inline-block; }
+.cursor-label { position:absolute; bottom:100%; left:50%; transform:translateX(-50%); font-size:9px; font-weight:600; color:#fff; padding:2px 5px; border-radius:4px; white-space:nowrap; margin-bottom:2px; pointer-events:none; }
+.cursor-label.cl-a { background:#7c5cbf; }
+.cursor-label.cl-b { background:#e67e22; }
+.cursor-label.cl-c { background:#27ae60; }
+/* selection highlights */
+.sel-a { background:rgba(124,92,191,0.22); border-radius:2px; }
+.sel-b { background:rgba(230,126,34,0.18); border-radius:2px; }
+.sel-c { background:rgba(39,174,96,0.18); border-radius:2px; }
+/* bullet rows */
+.collab-bullet { font-size:11.5px; color:#888; line-height:1.7; padding-left:14px; position:relative; margin-bottom:4px; }
+.collab-bullet::before { content:'•'; position:absolute; left:3px; color:#7c5cbf; }
+.cbold { color:#ccc; font-weight:600; }
+/* quote block */
+.collab-quote { border-left:3px solid #7c5cbf; background:rgba(124,92,191,0.08); border-radius:0 6px 6px 0; padding:7px 12px; margin:10px 0 8px; }
+.collab-quote-text { font-size:11px; color:#888; line-height:1.6; font-style:italic; }
+/* footer same as editor */
+.collab-footer-bar { display:flex; justify-content:space-between; align-items:center; padding-top:8px; border-top:1px solid rgba(255,255,255,0.05); margin-top:4px; }
+.collab-footer-bar span { font-size:10px; color:#444; }
+.collab-badges { display:flex; gap:8px; flex-wrap:wrap; padding:10px 14px; background:#0e0e10; border-top:1px solid rgba(255,255,255,0.06); }
+.cb1,.cb2,.cb3 { padding:5px 10px; border-radius:6px; font-size:10.5px; font-weight:500; }
+.cb1 { background:rgba(124,92,191,0.15); color:#a78bfa; border:1px solid rgba(124,92,191,0.25); }
+.cb2 { background:rgba(251,146,60,0.12); color:#fb923c; border:1px solid rgba(251,146,60,0.2); }
+.cb3 { background:rgba(74,222,128,0.1); color:#4ade80; border:1px solid rgba(74,222,128,0.2); }
+
+/* ANIMATIONS */
+@keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+.reveal { opacity:0; transform:translateY(28px); transition:opacity .65s ease,transform .65s ease; }
+.reveal.visible { opacity:1; transform:none; }
+
+/* RESPONSIVE */
+@media(max-width:960px){
+  nav { padding:0 20px; }
+  .nav-links { display:none; }
+  .win-body,.win-sidebar,.win-graph,.mob { display:none; }
+  .thoughts-wrap,.local-wrap { grid-template-columns:1fr; gap:36px; }
+  .spark-grid,.pub-cols { grid-template-columns:1fr; }
+  .pub-mockup { grid-template-columns:1fr; height:auto; }
+  .pm-sidebar,.pm-right { display:none; }
+  footer { flex-direction:column; text-align:center; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="#"><div class="nav-gem">🧠</div> Smart Notes</a>
+  <div class="nav-links">
+    <a href="#">Features</a>
+    <a href="#">Pricing</a>
+    <a href="#">Community</a>
+    <a href="#">Changelog</a>
+    <a href="#">Docs</a>
+    <a href="#" class="nav-dl">Get Smart Notes</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-content">
+    <h1>A second brain,<br>for you, <em>forever.</em></h1>
+    <p class="hero-sub">Smart Notes is a privacy-first desktop knowledge base that works on top of local Markdown files. No cloud. No account. Just your thoughts — intelligently connected.</p>
+    <div class="hero-btns">
+      <a href="#" class="btn-white">Get Smart Notes — free</a>
+      <a href="#" class="btn-ghost">Learn more</a>
+    </div>
+    <p class="hero-note">Available for macOS · Windows · Linux</p>
+  </div>
+</section>
+
+<!-- SECTION 1: APP SCREENSHOT -->
+<div class="app-showcase">
+  <div class="app-showcase-inner">
+    <div class="desktop-window reveal">
+      <div class="win-titlebar">
+        <div class="win-dot r"></div><div class="win-dot y"></div><div class="win-dot g"></div>
+        <div class="win-toolbar"><span>📁</span><span>🔍</span><span>🏷</span><span>⬛</span></div>
+      </div>
+      <!-- Grid wrapper for sidebar + tabbed content -->
+      <div style="display:grid;grid-template-columns:230px 1fr 380px;">
+        <!-- Tab bar spans col 2+3 -->
+        <div class="win-tabs" style="grid-column:2/4;">
+          <div class="tab active">Writing is telepathy <span class="tx" style="margin-left:6px;">✕</span></div>
+          <div class="tab">Evergreen notes <span class="tx" style="margin-left:6px; font-size:14px;">+</span></div>
+          <div class="tab"><span class="ticon">✦</span> Graph of Writing is t… <span class="tx" style="margin-left:6px;">✕</span></div>
+          <div class="tab-plus">+</div>
+        </div>
+        <!-- Sidebar -->
+        <div class="win-sidebar" style="grid-row:2;">
+          <div class="sb-icons"><span>📁</span><span>🔍</span><span>🏷</span><span>⬛</span></div>
+          <div class="ft">
+            <div class="fi"><span class="ar">▶</span> Clippings</div>
+            <div class="fi"><span class="ar">▶</span> Daily</div>
+            <div class="fi"><span class="ar" style="color:#888;">▾</span> Ideas</div>
+            <div class="fi ind act">Writing is telepathy</div>
+            <div class="fi"><span class="ar">▶</span> Meta</div>
+            <div class="fi"><span class="ar">▶</span> Projects</div>
+            <div class="fi"><span class="ar">▶</span> References</div>
+            <div class="fi">Evergreen notes</div>
+            <div class="fi">Calmness is a superpo…</div>
+            <div class="fi">Travel</div>
+            <div class="fi">Creativity is combinato…</div>
+            <div class="fi">Emergence</div>
+            <div class="fi">Recipes</div>
+            <div class="fi">Books</div>
+            <div class="fi">Health</div>
+            <div class="fi">What if it were easy</div>
+            <div class="fi">Tools</div>
+            <div class="fi">Specialization is for ins…</div>
+            <div class="fi">First principles</div>
+            <div class="fi">Philosophy</div>
+          </div>
+          <div class="sb-bot"><span>⬟ Notes</span><span style="display:flex;gap:10px;"><span>?</span><span>⚙</span></span></div>
+        </div>
+        <!-- Editor -->
+        <div class="win-editor" style="grid-row:2;">
+          <div class="ed-from">From <a href="#">On Writing</a></div>
+          <div class="ed-h1">Ideas can travel through time and space</div>
+          <p class="ed-p">Ideas can travel through time and space without being uttered out loud. The process of telepathy requires two places:</p>
+          <ul class="ed-ul">
+            <li>A <strong>sending place</strong>, a transmission place — where the writer sends ideas, such as a desk</li>
+            <li>A <strong>receiving place</strong> — where the reader receives the ideas/imagery such as a couch, a comfortable chair, in bed</li>
+          </ul>
+          <div class="ed-h2">Quote</div>
+          <div class="ed-bq">
+            <p>Look, here's a table covered with red cloth. On it is a cage the size of a small fish aquarium. In the cage is a white rabbit with a pink nose and pink-rimmed eyes. On its back, clearly marked in blue ink, is the numeral 8. The most interesting thing here isn't even the carrot-munching rabbit in the cage, but the number on its back. I never opened my mouth and you never opened yours. We're not even in the same year together, let alone the same room… except we are together. We are close. We're having a meeting of the minds. We've engaged in an act of telepathy.</p>
+          </div>
+          <div class="ed-status"><a href="#">1 backlink</a><span>📖 206 words</span></div>
+        </div>
+        <!-- Graph -->
+        <div class="win-graph" style="grid-row:2;">
+          <svg viewBox="0 0 380 560" xmlns="http://www.w3.org/2000/svg">
+            <g stroke="#555" stroke-width="1" opacity="0.6">
+              <line x1="190" y1="280" x2="280" y2="155"/><line x1="190" y1="280" x2="325" y2="220"/>
+              <line x1="190" y1="280" x2="345" y2="300"/><line x1="190" y1="280" x2="315" y2="385"/>
+              <line x1="190" y1="280" x2="245" y2="425"/><line x1="190" y1="280" x2="125" y2="425"/>
+              <line x1="190" y1="280" x2="75" y2="360"/><line x1="190" y1="280" x2="55" y2="238"/>
+              <line x1="190" y1="280" x2="88" y2="158"/><line x1="190" y1="280" x2="162" y2="98"/>
+              <line x1="280" y1="155" x2="338" y2="118"/><line x1="280" y1="155" x2="325" y2="220"/>
+              <line x1="325" y1="220" x2="362" y2="198"/><line x1="55" y1="238" x2="38" y2="175"/>
+              <line x1="75" y1="360" x2="48" y2="422"/><line x1="315" y1="385" x2="362" y2="442"/>
+              <line x1="245" y1="425" x2="278" y2="482"/>
+            </g>
+            <circle cx="190" cy="280" r="14" fill="#ffffff"/>
+            <circle cx="280" cy="155" r="8" fill="#aaa"/><circle cx="325" cy="220" r="7" fill="#888"/>
+            <circle cx="345" cy="300" r="6" fill="#888"/><circle cx="315" cy="385" r="7" fill="#aaa"/>
+            <circle cx="245" cy="425" r="6" fill="#888"/><circle cx="125" cy="425" r="7" fill="#888"/>
+            <circle cx="75" cy="360" r="6" fill="#888"/><circle cx="55" cy="238" r="7" fill="#888"/>
+            <circle cx="88" cy="158" r="6" fill="#888"/><circle cx="162" cy="98" r="7" fill="#888"/>
+            <circle cx="338" cy="118" r="5" fill="#777"/><circle cx="362" cy="198" r="5" fill="#777"/>
+            <circle cx="38" cy="175" r="5" fill="#777"/><circle cx="48" cy="422" r="5" fill="#777"/>
+            <circle cx="362" cy="442" r="5" fill="#777"/><circle cx="278" cy="482" r="5" fill="#777"/>
+            <!-- green nodes like in screenshot -->
+            <circle cx="325" cy="220" r="7" fill="#4ade80" opacity="0.95"/>
+            <circle cx="55" cy="238" r="7" fill="#4ade80" opacity="0.95"/>
+            <circle cx="315" cy="385" r="7" fill="#4ade80" opacity="0.95"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating mobile overlay -->
+    <div class="mob reveal">
+      <div class="mob-status"><span>10:46</span><span>▲▲▲ ☁ 🔋</span></div>
+      <div class="mob-bar"><span>⬛</span><span>📖 ···</span></div>
+      <div class="mob-body">
+        <div class="mob-title">Japan Trip Planning</div>
+        <div class="mob-tags"><span class="mob-tag">#projects</span><span class="mob-tag">#travel</span></div>
+        <div class="mob-sec">To-do</div>
+        <div class="mob-row"><div class="mob-cb"></div><span>Schedule flights</span></div>
+        <div class="mob-row"><div class="mob-cb"></div><span>Ask for recommendations</span></div>
+        <div class="mob-row"><div class="mob-cb chk"></div><span style="color:#fff;">Keiko</span></div>
+        <div class="mob-row"><div class="mob-cb chk"></div><span style="color:#fff;">Andrew</span></div>
+        <div class="mob-row"><div class="mob-cb"></div><span>Garrett</span></div>
+        <div class="mob-row"><div class="mob-cb"></div><span>Research ryokans in <a href="#">Kyoto</a></span></div>
+        <div class="mob-row"><div class="mob-cb"></div><span>Itinerary</span></div>
+      </div>
+      <div class="mob-nav"><span>‹</span><span>›</span><span>🔍</span><span>＋</span><span>⬛</span><span>≡</span></div>
+    </div>
+    <div class="app-glow"></div>
+  </div>
+</div>
+
+<!-- SECTION 2: YOUR THOUGHTS ARE YOURS -->
+<section>
+  <div class="thoughts-wrap reveal">
+    <div>
+      <div class="tb">
+        <h3>Your thoughts are yours.</h3>
+        <p>Smart Notes stores your knowledge privately on your device, so you can access it quickly, even offline. No one else can read your notes — not even us.</p>
+      </div>
+      <div class="tb">
+        <h3>Your mind is unique.</h3>
+        <p>With powerful community plugins and a flexible architecture, you can shape Smart Notes to fit your way of thinking and working.</p>
+      </div>
+      <div class="tb">
+        <h3>Your knowledge should last.</h3>
+        <p>Smart Notes uses open file formats — plain Markdown files on your filesystem. You're never locked in. You own your data for the long term.</p>
+      </div>
+    </div>
+    <div class="icon-wrap">
+      <div class="big-icon">
+        <svg width="160" height="160" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="g1" x1="40" y1="20" x2="120" y2="145" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#c4b5fd"/><stop offset="55%" stop-color="#7c5cbf"/><stop offset="100%" stop-color="#4c2d99"/>
+            </linearGradient>
+          </defs>
+          <path d="M80 8 L132 52 L142 112 L102 152 L58 152 L18 112 L28 52 Z" fill="url(#g1)"/>
+          <path d="M80 8 L132 52 L92 82 Z" fill="#c4b5fd" opacity="0.55"/>
+          <path d="M80 8 L28 52 L68 82 Z" fill="#9d7fe0" opacity="0.4"/>
+          <path d="M68 82 L92 82 L102 152 L58 152 Z" fill="#4c2d99" opacity="0.6"/>
+          <path d="M92 82 L132 52 L142 112 L102 152 Z" fill="#3b1f88" opacity="0.75"/>
+          <path d="M80 16 L120 54 L87 77 Z" fill="white" opacity="0.12"/>
+        </svg>
+      </div>
+      <div class="icon-name">Smart Notes</div>
+      <div class="icon-tag">Free without limits.</div>
+      <a href="#" class="icon-dl">Download now</a>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 3: SPARK IDEAS -->
+<section>
+  <div class="spark-wrap reveal">
+    <div class="spark-hdr">
+      <h2>Spark ideas.</h2>
+      <p>From personal notes to journaling, knowledge bases, and project management, Smart Notes gives you the tools to come up with ideas and organize them.</p>
+    </div>
+    <div class="spark-grid">
+
+      <!-- Graph -->
+      <div class="sc">
+        <div class="sc-top">
+          <h3>Graph</h3>
+          <p>Visualize the relationships between your notes. Find hidden patterns in your thinking through a visually engaging and interactive graph.</p>
+        </div>
+        <div class="sc-vis">
+          <div class="graph-box">
+            <svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg">
+              <g stroke="#555" stroke-width="1">
+                <line x1="200" y1="100" x2="100" y2="58"/><line x1="200" y1="100" x2="298" y2="58"/>
+                <line x1="200" y1="100" x2="318" y2="138"/><line x1="200" y1="100" x2="262" y2="172"/>
+                <line x1="200" y1="100" x2="118" y2="172"/><line x1="200" y1="100" x2="78" y2="138"/>
+                <line x1="100" y1="58" x2="58" y2="28"/><line x1="298" y1="58" x2="350" y2="28"/>
+                <line x1="318" y1="138" x2="368" y2="158"/><line x1="78" y1="138" x2="38" y2="170"/>
+              </g>
+              <circle cx="200" cy="100" r="14" fill="#ffffff"/>
+              <circle cx="100" cy="58" r="8" fill="#aaa"/><circle cx="298" cy="58" r="8" fill="#aaa"/>
+              <circle cx="318" cy="138" r="7" fill="#aaa"/><circle cx="262" cy="172" r="7" fill="#aaa"/>
+              <circle cx="118" cy="172" r="7" fill="#aaa"/><circle cx="78" cy="138" r="7" fill="#aaa"/>
+              <circle cx="58" cy="28" r="5" fill="#777"/><circle cx="350" cy="28" r="5" fill="#777"/>
+              <circle cx="368" cy="158" r="5" fill="#777"/><circle cx="38" cy="170" r="5" fill="#777"/>
+              <text x="215" y="103" font-size="9" fill="#555" font-family="Inter">René Descartes</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Smart Editor -->
+      <div class="sc">
+        <div class="sc-top">
+          <h3>Smart Editor</h3>
+          <p>Write in a distraction-free Markdown editor with live preview, syntax highlighting, slash commands, callouts, and rich embeds — all in one fluid surface.</p>
+        </div>
+        <div class="sc-vis">
+          <div class="editor-box">
+            <div class="eb-tabs">
+              <div class="eb-tab active">✏ Writing is telepathy</div>
+              <div class="eb-tab">📄 Evergreen notes</div>
+            </div>
+            <div class="eb-body">
+              <div class="eb-from">From <a href="#">On Writing</a></div>
+              <div class="eb-h1">Ideas can travel through<br>time and space</div>
+              <div class="eb-p">Ideas can travel through time and space without being uttered out loud. The process requires two places:</div>
+              <div class="eb-bullet"><span class="eb-bold">A sending place</span> — where the writer transmits ideas, such as a desk</div>
+              <div class="eb-bullet"><span class="eb-bold">A receiving place</span> — where the reader receives imagery</div>
+              <div class="eb-quote">
+                <div class="eb-quote-bar"></div>
+                <div class="eb-quote-text">Look, here's a table covered with red cloth. On it is a cage the size of a small fish aquarium…</div>
+              </div>
+              <div class="eb-footer"><span>1 backlink</span><span>206 words</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Features -->
+      <div class="sc">
+        <div class="sc-top">
+          <h3>AI Features</h3>
+          <p>Ask questions about your notes, get instant summaries, find related ideas, and let local AI surface insights — all 100% offline, no API key needed.</p>
+        </div>
+        <div class="sc-vis">
+          <div class="ai-box">
+            <div class="ai-header">
+              <span class="ai-dot"></span>
+              <span class="ai-label">Ask Smart Notes</span>
+            </div>
+            <div class="ai-query">"What did I write about deep focus last month?"</div>
+            <div class="ai-divider"></div>
+            <div class="ai-resp-label">✦ AI Answer</div>
+            <div class="ai-resp-text">You mentioned deep focus in <span class="ai-link">Deep Work notes</span> and <span class="ai-link">Morning Routine</span>. Key insight: "Eliminate shallow work before scheduling deep sessions."</div>
+            <div class="ai-chips-row">
+              <div class="ai-chip">📄 Summarize note</div>
+              <div class="ai-chip">🔗 Find related</div>
+            </div>
+            <div class="ai-chips-row">
+              <div class="ai-chip">💡 Suggest links</div>
+              <div class="ai-chip">📝 Expand idea</div>
+            </div>
+            <div class="ai-powered">Powered by local LLM · No cloud · No cost</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Local-First Collaboration -->
+      <div class="sc">
+        <div class="sc-top">
+          <h3>Local-First Collaboration</h3>
+          <p>Work together on the same notes in real time — over your local network. No cloud sync required. Live cursors, selections, and presence — all offline.</p>
+        </div>
+        <div class="sc-vis">
+          <div class="collab-box">
+            <!-- Tab bar with avatars -->
+            <div class="collab-tabrow">
+              <div class="collab-tab">✏ Writing is telepathy</div>
+              <div class="collab-avatars">
+                <div class="ca ca-a">A</div>
+                <div class="ca ca-b">B</div>
+                <div class="ca ca-c">C</div>
+                <span class="ca-live">3 editing</span>
+              </div>
+            </div>
+            <!-- Editor body with real text + inline cursors -->
+            <div class="collab-body">
+              <div class="collab-from">From <a href="#">On Writing</a></div>
+              <div class="collab-h1">Ideas can travel through time<span class="cursor-wrap"><span class="cursor-label cl-a">Alice</span><span class="icursor ic-a"></span></span> and space</div>
+              <div class="collab-p">Ideas can travel through time and space without being uttered out loud. The process of <span class="sel-b">telepathy requires two places</span><span class="cursor-wrap"><span class="cursor-label cl-b">Ben</span><span class="icursor ic-b"></span></span>:</div>
+              <div class="collab-bullet"><span class="cbold">A sending place</span>, a transmission place — where the writer sends ideas, such as a desk</div>
+              <div class="collab-bullet"><span class="cbold">A receiving place</span> — where the reader receives the <span class="sel-c">ideas/imagery</span><span class="cursor-wrap"><span class="cursor-label cl-c">Cera</span><span class="icursor ic-c"></span></span></div>
+              <div class="collab-quote">
+                <div class="collab-quote-text">Look, here's a table covered with red cloth. On it is a cage the size of a small fish aquarium…</div>
+              </div>
+              <div class="collab-footer-bar">
+                <span>1 backlink</span>
+                <span>206 words</span>
+              </div>
+            </div>
+            <!-- Badges at bottom -->
+            <div class="collab-badges">
+              <div class="cb1">🖥 Local network sync</div>
+              <div class="cb2">⚡ Live cursors</div>
+              <div class="cb3">🔒 Zero cloud</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 4: STAY LOCAL -->
+<section>
+  <div class="local-wrap reveal">
+    <div>
+      <h2 class="local-h2">Stay local.<br>Stay in control.</h2>
+      <p class="local-sub">Your vault lives entirely on your device. Smart Notes is built on a local-first architecture — the filesystem is the single source of truth. <a href="#">Learn more.</a></p>
+      <ul class="sf-list">
+        <li class="sf">
+          <div class="sf-ico">🕐</div>
+          <div><strong>Version history.</strong><p>Easily track changes between revisions. Every edit is saved locally — no subscription required.</p></div>
+        </li>
+        <li class="sf hi">
+          <div class="sf-ico">👥</div>
+          <div><strong>Collaboration.</strong><p>Share specific vaults with your team using end-to-end encrypted sync, without exposing your private notes.</p></div>
+        </li>
+        <li class="sf">
+          <div class="sf-ico">⚙</div>
+          <div><strong>Fine-grained control.</strong><p>Decide which files and folders you want to share or keep private. Full control, always.</p></div>
+        </li>
+      </ul>
+    </div>
+    <div>
+      <div class="vault-card">
+        <div class="vc-inner">
+          <div class="vc-title">Shared vaults</div>
+          <div class="vc-invite">Invite by email…</div>
+          <div class="vm"><div class="vm-l"><div class="vm-av" style="background:#e67e22;">EX</div><div class="vm-name">Erica Xu</div></div><div class="vm-role">Owner</div></div>
+          <div class="vm"><div class="vm-l"><div class="vm-av" style="background:#7c5cbf;">SA</div><div class="vm-name">Steph Ango</div></div><div class="vm-role">Can edit</div></div>
+          <div class="vm"><div class="vm-l"><div class="vm-av" style="background:#27ae60;">LC</div><div class="vm-name">Liam Cain</div></div><div class="vm-role">Can edit</div></div>
+          <div class="vm"><div class="vm-l"><div class="vm-av" style="background:#e74c3c;">TG</div><div class="vm-name">Tony Grosinger</div></div><div class="vm-role">Can edit</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 5: SHARE INSTANTLY -->
+<section>
+  <div class="pub-wrap reveal">
+    <div class="pub-hdr">
+      <h2>Share instantly.</h2>
+      <p>Turn your notes into an online wiki, knowledge base, documentation, or digital garden. <a href="#">Learn more.</a></p>
+    </div>
+    <div class="pub-cols">
+      <div class="pcol"><div class="pcol-ico">✏️</div><h3>Seamless editing</h3><p>Publish your notes instantly from Smart Notes, making it easy for readers to explore your web of ideas.</p></div>
+      <div class="pcol"><div class="pcol-ico">🎨</div><h3>Customization</h3><p>Control the look and feel of your published site with themes, custom domains, password protection, and more.</p></div>
+      <div class="pcol"><div class="pcol-ico">📈</div><h3>Optimized for performance</h3><p>Smart Notes published sites are fast, mobile-friendly, and optimized for SEO — no configuration required.</p></div>
+    </div>
+    <div class="pub-mockup">
+      <div class="pm-sidebar">
+        <div class="pm-logo"><div class="pm-gem">🧠</div> Smart Notes Help</div>
+        <div class="pm-search">🔍 Search page or heading…</div>
+        <div class="pni"><span style="font-size:9px;">▶</span> Advanced topics</div>
+        <div class="pni"><span style="font-size:9px;">▶</span> Concepts</div>
+        <div class="pni"><span style="font-size:9px;">▶</span> Contributing to Smart Notes</div>
+        <div class="pni"><span style="font-size:9px;">▶</span> Customization</div>
+        <div class="pni"><span style="font-size:9px;">▶</span> Editing and formatting</div>
+        <div class="pni"><span style="font-size:9px;">▾</span> Extending Smart Notes</div>
+        <div class="pni ind">Community plugins</div>
+        <div class="pni ind">CSS snippets</div>
+        <div class="pni ind">Plugin security</div>
+        <div class="pni ind act">Themes</div>
+        <div class="pni"><span style="font-size:9px;">▾</span> Getting started</div>
+        <div class="pni ind">Create a vault</div>
+        <div class="pni ind">Create your first note</div>
+        <div class="pni ind">Download and install</div>
+        <div class="pni ind">Glossary</div>
+        <div class="pni ind">Link notes</div>
+        <div class="pni ind" style="color:#aaa;font-size:11px;">Sync your notes across devices</div>
+      </div>
+      <div class="pm-main">
+        <h2>Themes</h2>
+        <p>Learn how to change the look and feel of Smart Notes using themes built by the community.</p>
+        <h3>Browse themes</h3>
+        <ol class="pm-steps">
+          <li>Open <strong>Settings</strong>.</li>
+          <li>Select <strong>Turn on community plugins</strong>. For more information, refer to <a href="#">Plugin security › Restricted mode</a>.</li>
+          <li>Select <strong>Browse</strong> to list all available community plugins.</li>
+        </ol>
+        <h3>Install a new theme</h3>
+        <ol class="pm-steps">
+          <li>Open <strong>Settings</strong>.</li>
+          <li>Under <strong>Appearance › Themes</strong>, select <strong>Manage</strong>.</li>
+          <li>Select the theme you want to use, and then select <strong>Install and use</strong>.</li>
+        </ol>
+        <p style="margin-top:10px;">Smart Notes installs the theme and immediately applies it. To revert back to the default theme, select <strong>Stop using this theme</strong>.</p>
+        <p style="color:#aaa;margin-top:8px;font-size:13px;">Update themes</p>
+      </div>
+      <div class="pm-right">
+        <div class="pm-rt">Interactive Graph</div>
+        <div class="pm-graph">
+          <svg viewBox="0 0 200 96" xmlns="http://www.w3.org/2000/svg">
+            <g stroke="#bbb" stroke-width="0.5">
+              <line x1="100" y1="48" x2="58" y2="28"/><line x1="100" y1="48" x2="142" y2="28"/>
+              <line x1="100" y1="48" x2="152" y2="58"/><line x1="100" y1="48" x2="132" y2="78"/>
+              <line x1="100" y1="48" x2="68" y2="78"/><line x1="100" y1="48" x2="48" y2="58"/>
+            </g>
+            <circle cx="100" cy="48" r="7" fill="#888"/>
+            <circle cx="58" cy="28" r="4" fill="#aaa"/><circle cx="142" cy="28" r="4" fill="#aaa"/>
+            <circle cx="152" cy="58" r="4" fill="#aaa"/><circle cx="132" cy="78" r="4" fill="#aaa"/>
+            <circle cx="68" cy="78" r="4" fill="#aaa"/><circle cx="48" cy="58" r="4" fill="#aaa"/>
+            <text x="110" y="51" font-size="6" fill="#777" font-family="Inter">Themes</text>
+          </svg>
+        </div>
+        <div class="pm-rt">On This Page</div>
+        <div class="ptoc">Browse themes</div>
+        <div class="ptoc">Install a new theme</div>
+        <div class="ptoc">Update themes</div>
+        <div class="ptoc">Uninstall an existing theme</div>
+        <div class="ptoc">Learn more</div>
+        <div class="pm-pow">Powered by Smart Notes</div>
+      </div>
+    </div>
+    <p style="text-align:center;margin-top:22px;font-size:14px;color:var(--text2);">Explore the <a href="#" style="color:var(--purple-link);text-decoration:none;">Smart Notes Help</a> site, powered by Smart Notes Publish.</p>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<div class="final-cta reveal">
+  <h2>Your second brain<br>starts today.</h2>
+  <p>Free without limits. Your notes, your device, your future.</p>
+  <div class="fc-btns">
+    <a href="#" class="btn-white">Get Smart Notes — free</a>
+    <a href="#" class="btn-ghost">View pricing</a>
+  </div>
+  <p class="platforms">macOS · Windows · Linux · Free forever</p>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div style="display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:var(--text2);"><div class="nav-gem">🧠</div> Smart Notes</div>
+  <div class="fl">
+    <a href="#">Blog</a><a href="#">Changelog</a><a href="#">GitHub</a>
+    <a href="#">Docs</a><a href="#">Privacy</a><a href="#">License</a>
+  </div>
+  <div class="fc">© 2026 Smart Notes. All rights reserved.</div>
+</footer>
+
+<script>
+const obs = new IntersectionObserver(e => e.forEach(x => { if(x.isIntersecting) x.target.classList.add('visible'); }), { threshold: 0.07 });
+document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+</script>
+</body>
+</html>
